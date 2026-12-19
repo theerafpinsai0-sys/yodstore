@@ -54,6 +54,11 @@ nav a i .si,.mi i .si{width:1em;height:1em}.ic .si{width:1em;height:1em}.btn .si
 @keyframes spin{to{transform:rotate(360deg)}}
 .spin-sm{width:18px;height:18px;border-width:2px;display:inline-block;vertical-align:-3px;margin-right:8px}
 .btn .spin-sm{border-color:#03140b44;border-top-color:#03140b}
+.tm-logo{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.tm-logo .tm-icon{width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,#ff7a00,#ff5500);display:grid;place-items:center;box-shadow:0 0 16px #ff6b0044;flex:none}
+.tm-logo .tm-icon svg{width:28px;height:28px;fill:#fff}
+.tm-logo .tm-name{font-size:20px;font-weight:700;color:#ff7a00;letter-spacing:.3px}
+.tm-logo .tm-sub{font-size:12px;color:var(--mu);margin-top:1px}
 </style>
 </head>
 <body>
@@ -107,7 +112,7 @@ function shop(){
 }
 async function topup(){
   const {data}=await SB.from("ys_topups").select("*").order("created_at",{ascending:false}).limit(20);
-  $("#app").innerHTML=`<h2 class="sec">เติมเงินเข้าสู่ระบบ</h2><div class="box"><small>ยอดเงินคงเหลือ</small><div class="bal">${baht(prof?.balance||0)}</div></div><div class="box"><h3>ซองอังเปา TrueMoney</h3><small>วางลิงก์ซองอังเปา ยอดเงินจะเข้าระบบทันทีเมื่อรับซองสำเร็จ</small><input id="lk" placeholder="https://gift.truemoney.com/campaign/?v=..."><button class="btn" id="tb" data-act="topup">เติมเงิน</button></div><h2 class="sec">ประวัติการเติมเงิน</h2>${(data||[]).map(t=>`<div class="box row"><small>${new Date(t.created_at).toLocaleString("th-TH")}</small><span>+${baht(t.amount)}</span></div>`).join("")||'<p class="mu c">ยังไม่มีรายการ</p>'}`;
+  $("#app").innerHTML=`<h2 class="sec">เติมเงินเข้าสู่ระบบ</h2><div class="box"><small>ยอดเงินคงเหลือ</small><div class="bal">${baht(prof?.balance||0)}</div></div><div class="box"><div class="tm-logo"><div class="tm-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></svg></div><div><div class="tm-name">TrueMoney</div><div class="tm-sub">ซองอังเปา · เติมเงินอัตโนมัติ</div></div></div><small>วางลิงก์ซองอังเปา ยอดเงินจะเข้าระบบทันทีเมื่อรับซองสำเร็จ</small><input id="lk" placeholder="https://gift.truemoney.com/campaign/?v=..."><button class="btn" id="tb" data-act="topup">เติมเงิน</button></div><h2 class="sec">ประวัติการเติมเงิน</h2>${(data||[]).map(t=>`<div class="box row"><small>${new Date(t.created_at).toLocaleString("th-TH")}</small><span>+${baht(t.amount)}</span></div>`).join("")||'<p class="mu c">ยังไม่มีรายการ</p>'}`;
 }
 async function orders(){
   const {data}=await SB.from("ys_orders").select("*").order("created_at",{ascending:false});
