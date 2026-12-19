@@ -70,7 +70,7 @@ nav a i .si,.mi i .si{width:1em;height:1em}.ic .si{width:1em;height:1em}.btn .si
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const SB=supabase.createClient("https://ogppjkdgggkzcvopzhsx.supabase.co","eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9ncHBqa2RnZ2dremN2b3B6aHN4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNTM0MDYsImV4cCI6MjEwNzcyOTQwNn0.T0768FKPsQ5Gu-EWY8lMZ5Odci3HseNYKkMGIwnZbWY");
-const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&","<":"<",">":">",'"':""","'":"&#39;"}[c]));
+const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':""","'":"&#39;"}[c]));
 const baht=n=>"฿"+Number(n).toLocaleString("th-TH",{maximumFractionDigits:2});
 const CATS=[["ANDROID","Android"],["IOS","iOS"],["PC","PC"]];
 let me=null,prof=null,prods=[],cat="ALL",q="",tab="login";
