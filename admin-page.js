@@ -117,6 +117,28 @@ function ensureExcelStyle(){
     90%{opacity:.7}
     100%{transform:translate3d(var(--sx),110vh,0) rotate(360deg);opacity:0}
   }
+  .cat,.p{
+    position:relative !important;
+    border:1px solid transparent !important;
+    background:
+      linear-gradient(var(--card,#12080c), var(--card,#12080c)) padding-box,
+      linear-gradient(120deg,#ff2d55,#ff8a9a,#ffd0d8,#ff2d55,#ff6b6b,#ff2d55) border-box !important;
+    background-size:100% 100%, 300% 300% !important;
+    animation:cardGlow 3.5s linear infinite !important;
+    box-shadow:0 0 16px #ff2d5533, 0 8px 28px #0006 !important;
+  }
+  .cat:active,.p:active{
+    box-shadow:0 0 28px #ff2d5577, 0 8px 32px #0008 !important;
+  }
+  @keyframes cardGlow{
+    0%{background-position:0 0, 0% 50%}
+    50%{background-position:0 0, 100% 50%}
+    100%{background-position:0 0, 200% 50%}
+  }
+  .cat .img,.p .img{
+    border-radius:12px;
+    overflow:hidden;
+  }
   `;
   document.head.appendChild(s);
 }
