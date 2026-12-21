@@ -84,6 +84,20 @@ function ensureExcelStyle(){
   .key.copied{
     animation:copyFlash .7s ease, keyGlow 2.4s linear infinite !important;
   }
+  .flake{
+    position:fixed;
+    pointer-events:none;
+    z-index:99999;
+    font-size:18px;
+    line-height:1;
+    user-select:none;
+    animation:flakeFall 1.1s ease-out forwards;
+    filter:drop-shadow(0 0 6px #fff8);
+  }
+  @keyframes flakeFall{
+    0%{transform:translate(0,0) scale(1) rotate(0deg);opacity:1}
+    100%{transform:translate(var(--dx),var(--dy)) scale(.4) rotate(180deg);opacity:0}
+  }
   `;
   document.head.appendChild(s);
 }
@@ -419,6 +433,30 @@ function patchProductStock(){
 }
 
 (function(){
+  function spawnFlakes(x,y){
+    ensureExcelStyle();
+    for(var i=0;i<6;i++){
+      var el=document.createElement("span");
+      el.className="flake";
+      el.textContent="\u2744";
+      var dx=(Math.random()-0.5)*80;
+      var dy=40+Math.random()*70;
+      var size=12+Math.random()*14;
+      el.style.left=(x-size/2)+"px";
+      el.style.top=(y-size/2)+"px";
+      el.style.fontSize=size+"px";
+      el.style.setProperty("--dx",dx+"px");
+      el.style.setProperty("--dy",dy+"px");
+      el.style.animationDuration=(0.8+Math.random()*0.6)+"s";
+      document.body.appendChild(el);
+      setTimeout(function(n){ if(n&&n.parentNode) n.parentNode.removeChild(n); }, 1400, el);
+    }
+  }
+  document.addEventListener("pointerdown", function(e){
+    if(e.button!==undefined && e.button!==0) return;
+    spawnFlakes(e.clientX, e.clientY);
+  }, {passive:true});
+
   document.addEventListener("click", function(e){
     var t=e.target.closest && e.target.closest("[data-act], a[href='#admin']");
     if(!t) return;
