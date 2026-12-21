@@ -2,7 +2,7 @@ var __adminBusy=false;
 var __adminProduct=null;
 var __adminVariant=null;
 var __adminTab="all";
-var __vStock={}; // key: productId|variantLabel -> available
+var __vStock={};
 
 function fmtDate(s){
   if(!s) return "-";
@@ -25,30 +25,74 @@ async function refreshVariantStock(){
   }catch(e){}
 }
 
+function ensureExcelStyle(){
+  if(document.getElementById("xl-style")) return;
+  var s=document.createElement("style");
+  s.id="xl-style";
+  s.textContent=`
+  .xl-wrap{overflow:auto;border:1px solid #3a1520;border-radius:10px;background:#0e070a}
+  .xl-table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:520px}
+  .xl-table th,.xl-table td{
+    border:1px solid #3a1520;
+    padding:8px 10px;
+    text-align:left;
+    vertical-align:middle;
+  }
+  .xl-table thead th{
+    background:#1a0c12;
+    color:#ffb3c1;
+    font-weight:700;
+    position:sticky;
+    top:0;
+    z-index:1;
+    white-space:nowrap;
+  }
+  .xl-table tbody tr:nth-child(even){background:#12080c}
+  .xl-table tbody tr:nth-child(odd){background:#0e070a}
+  .xl-table tbody tr:hover{background:#1f0e16}
+  .xl-table .col-n{width:44px;text-align:center;color:#a87a86}
+  .xl-table .col-key{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all}
+  .xl-table .col-st{width:96px;text-align:center}
+  .xl-table .col-buy{width:100px}
+  .xl-table .col-date{width:130px;white-space:nowrap;color:#a87a86}
+  .xl-pill{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600}
+  .xl-pill.ok{background:#14301f;color:#3dd68c;border:1px solid #2a5a40}
+  .xl-pill.sold{background:#3a1218;color:#ff8a8a;border:1px solid #6a2a35}
+  .xl-corner{
+    background:#2a0a12 !important;
+    color:#a87a86 !important;
+    text-align:center !important;
+    width:44px;
+  }
+  `;
+  document.head.appendChild(s);
+}
+
 function keyTable(rows, emptyMsg){
+  ensureExcelStyle();
   if(!rows||!rows.length) return `<p class="mu c" style="padding:16px 0">${emptyMsg||"ไม่มีคีย์"}</p>`;
-  return `<div style="overflow-x:auto">
-    <table style="width:100%;border-collapse:collapse;font-size:13px">
+  return `<div class="xl-wrap">
+    <table class="xl-table">
       <thead>
-        <tr style="text-align:left;color:var(--mu);border-bottom:1px solid var(--line)">
-          <th style="padding:10px 6px;width:36px">#</th>
-          <th style="padding:10px 6px">คีย์</th>
-          <th style="padding:10px 6px">สถานะ</th>
-          <th style="padding:10px 6px">ผู้ซื้อ</th>
-          <th style="padding:10px 6px">วันที่ขาย</th>
+        <tr>
+          <th class="xl-corner">#</th>
+          <th>A · คีย์</th>
+          <th class="col-st">B · สถานะ</th>
+          <th class="col-buy">C · ผู้ซื้อ</th>
+          <th class="col-date">D · วันที่ขาย</th>
         </tr>
       </thead>
       <tbody>
         ${rows.map(function(k,i){
           var st=k.used
-            ? '<span style="color:#ff8a8a;background:#ff6b6b22;border:1px solid #ff6b6b44;padding:2px 8px;border-radius:99px;font-size:11px">ขายแล้ว</span>'
-            : '<span style="color:#3dd68c;background:#1a3a2822;border:1px solid #3dd68c44;padding:2px 8px;border-radius:99px;font-size:11px">พร้อมขาย</span>';
-          return `<tr style="border-bottom:1px solid var(--line)">
-            <td style="padding:10px 6px;color:var(--mu)">${i+1}</td>
-            <td style="padding:10px 6px;font-family:monospace;word-break:break-all">${esc(k.code)}</td>
-            <td style="padding:10px 6px">${st}</td>
-            <td style="padding:10px 6px">${k.used?esc(k.buyer||"-"):"-"}</td>
-            <td style="padding:10px 6px;white-space:nowrap">${k.used?fmtDate(k.sold_at):"-"}</td>
+            ? '<span class="xl-pill sold">ขายแล้ว</span>'
+            : '<span class="xl-pill ok">พร้อมขาย</span>';
+          return `<tr>
+            <td class="col-n">${i+1}</td>
+            <td class="col-key">${esc(k.code)}</td>
+            <td class="col-st">${st}</td>
+            <td class="col-buy">${k.used?esc(k.buyer||"-"):"-"}</td>
+            <td class="col-date">${k.used?fmtDate(k.sold_at):"-"}</td>
           </tr>`;
         }).join("")}
       </tbody>
@@ -80,7 +124,6 @@ async function admin(){
   }
   const list=stats||[];
 
-  // STEP 1: เลือกหมวด
   if(!__adminProduct){
     var prodsMap={};
     list.forEach(function(s){
@@ -104,7 +147,6 @@ async function admin(){
     return;
   }
 
-  // STEP 2: เลือกระยะเวลา
   if(!__adminVariant){
     var pname=(list.find(function(s){return s.product_id===__adminProduct;})||{}).name||"สินค้า";
     var variants=list.filter(function(s){return s.product_id===__adminProduct;});
@@ -126,7 +168,6 @@ async function admin(){
     return;
   }
 
-  // STEP 3: ตารางคีย์
   const {data:keys,error:e2}=await SB.rpc("ys_list_keys",{
     p_product: __adminProduct,
     p_variant: __adminVariant
@@ -165,7 +206,7 @@ async function admin(){
       <button class="${__adminTab==="avail"?"on":""}" data-act="adm-tab" data-t="avail">พร้อมขาย (${avail.length})</button>
       <button class="${__adminTab==="sold"?"on":""}" data-act="adm-tab" data-t="sold">ขายแล้ว (${sold.length})</button>
     </div>
-    <div class="box" style="padding:8px 10px">
+    <div style="margin-top:8px">
       ${keyTable(show, __adminTab==="sold"?"ยังไม่มีคีย์ที่ขาย":"ยังไม่มีคีย์พร้อมขาย — กดเติมคีย์")}
     </div>`;
   document.querySelectorAll("nav a[data-r]").forEach(function(a){a.classList.remove("on");});
@@ -243,10 +284,8 @@ function injectAdminLink(){
   }catch(err){}
 }
 
-// ===== หน้าสินค้า: แสดงสต็อกตามตัวเลือกจริง =====
 function patchProductStock(){
   if(typeof product!=="function") return;
-  var oldProduct=product;
   product=function(){
     var p=prods.find(function(x){return x.id===selProd;});
     if(!p){ location.hash="shop"; return; }
@@ -288,8 +327,6 @@ function patchProductStock(){
       </div>`;
   };
 
-  // refresh stock after buy success - patch doBuy if exists via click interceptor is enough
-  // also refresh when entering product page
   var oldRoute=route;
   if(typeof route==="function"){
     route=async function(){
@@ -310,53 +347,13 @@ function patchProductStock(){
     var href=t.getAttribute("href")||"";
 
     if(act==="admin" || href==="#admin"){ goAdmin(e); return; }
-
-    if(act==="adm-pick-prod"){
-      e.preventDefault();
-      __adminProduct=+t.dataset.id;
-      __adminVariant=null;
-      __adminTab="all";
-      adminWithLoad();
-      return;
-    }
-    if(act==="adm-pick-var"){
-      e.preventDefault();
-      __adminVariant=t.dataset.v;
-      __adminTab="all";
-      adminWithLoad();
-      return;
-    }
-    if(act==="adm-back-prod"){
-      e.preventDefault();
-      __adminProduct=null;
-      __adminVariant=null;
-      __adminTab="all";
-      adminWithLoad();
-      return;
-    }
-    if(act==="adm-back-var"){
-      e.preventDefault();
-      __adminVariant=null;
-      __adminTab="all";
-      adminWithLoad();
-      return;
-    }
-    if(act==="adm-tab"){
-      e.preventDefault();
-      __adminTab=t.dataset.t||"all";
-      adminWithLoad();
-      return;
-    }
-    if(act==="fillkeys"){
-      e.preventDefault();
-      openFillKeys(+t.dataset.id, t.dataset.n, t.dataset.v);
-      return;
-    }
-    if(act==="savekeys"){
-      e.preventDefault();
-      saveKeys(+t.dataset.id, t.dataset.v);
-      return;
-    }
+    if(act==="adm-pick-prod"){ e.preventDefault(); __adminProduct=+t.dataset.id; __adminVariant=null; __adminTab="all"; adminWithLoad(); return; }
+    if(act==="adm-pick-var"){ e.preventDefault(); __adminVariant=t.dataset.v; __adminTab="all"; adminWithLoad(); return; }
+    if(act==="adm-back-prod"){ e.preventDefault(); __adminProduct=null; __adminVariant=null; __adminTab="all"; adminWithLoad(); return; }
+    if(act==="adm-back-var"){ e.preventDefault(); __adminVariant=null; __adminTab="all"; adminWithLoad(); return; }
+    if(act==="adm-tab"){ e.preventDefault(); __adminTab=t.dataset.t||"all"; adminWithLoad(); return; }
+    if(act==="fillkeys"){ e.preventDefault(); openFillKeys(+t.dataset.id, t.dataset.n, t.dataset.v); return; }
+    if(act==="savekeys"){ e.preventDefault(); saveKeys(+t.dataset.id, t.dataset.v); return; }
   }, true);
 
   window.addEventListener("hashchange", function(e){
@@ -368,13 +365,9 @@ function patchProductStock(){
 
   if(typeof drawer==="function"){
     var oldDrawer=drawer;
-    drawer=function(){
-      oldDrawer();
-      injectAdminLink();
-    };
+    drawer=function(){ oldDrawer(); injectAdminLink(); };
   }
 
-  // patch product stock after app is ready
   var tries=0;
   var timer=setInterval(function(){
     tries++;
@@ -382,19 +375,14 @@ function patchProductStock(){
       clearInterval(timer);
       patchProductStock();
       refreshVariantStock();
-    }else if(tries>80){
-      clearInterval(timer);
-    }
+    }else if(tries>80){ clearInterval(timer); }
   },100);
 
   if((location.hash||"").replace(/^#/,"")==="admin"){
     var t2=0;
     var timer2=setInterval(function(){
       t2++;
-      if((me && (prof || !me)) || t2>50){
-        clearInterval(timer2);
-        goAdmin();
-      }
+      if((me && (prof || !me)) || t2>50){ clearInterval(timer2); goAdmin(); }
     },100);
   }
 })();
