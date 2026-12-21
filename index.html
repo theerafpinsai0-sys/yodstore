@@ -48,6 +48,7 @@ body .cm-prod{padding:10px;border-radius:14px}
 @media (prefers-reduced-motion:reduce){body .pd-img,body .var,body .oc,body .cm-prod,body [data-act^=adm-pick]{animation:none}}
 </style>
 <script>new MutationObserver(function(){document.querySelectorAll('.cat,.p,.pd-img,.var,.oc,.cm-prod,[data-act^=adm-pick]').forEach(function(c){if(!c.querySelector('.runlight')){var s=document.createElement('span');s.className='runlight';c.appendChild(s)}})}).observe(document.documentElement,{childList:true,subtree:true})</script>
+<script>(function(){var n=0;new MutationObserver(function(m){m.forEach(function(r){r.addedNodes.forEach(function(e){if((e.className==="snow"||e.className==="flake")&&n++%5)e.remove()})})}).observe(document.documentElement,{childList:true,subtree:true})})()</script>
 </head>
 <body>
 <div id="bootmsg" style="padding:24px;text-align:center">กำลังโหลด...</div>
