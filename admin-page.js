@@ -27,7 +27,7 @@ async function refreshVariantStock(){
 
 function ensureExcelStyle(){
   var s=document.getElementById("xl-style");
-  if(s && s.textContent && s.textContent.indexOf("spinBorder")>=0) return;
+  if(s && s.textContent && s.textContent.indexOf("logoSpark")>=0) return;
   if(!s){ s=document.createElement("style"); s.id="xl-style"; document.head.appendChild(s); }
   s.textContent=`
   .xl-wrap{overflow:auto;border:1px solid #3a1520;border-radius:10px;background:#0e070a}
@@ -155,6 +155,28 @@ function ensureExcelStyle(){
   .cat .img,.p .img{
     border-radius:12px;
     overflow:hidden;
+  }
+  .logo{
+    position:relative !important;
+    display:inline-block !important;
+    overflow:visible !important;
+  }
+  .logo .spark{
+    position:absolute;
+    pointer-events:none;
+    color:#fff;
+    font-size:10px;
+    line-height:1;
+    opacity:0;
+    filter:drop-shadow(0 0 4px #ffd0e8) drop-shadow(0 0 8px #ff2d55aa);
+    animation:logoSpark 1.6s ease-in-out infinite;
+    z-index:3;
+  }
+  @keyframes logoSpark{
+    0%{opacity:0; transform:scale(.2) rotate(0deg)}
+    25%{opacity:1; transform:scale(1.15) rotate(20deg)}
+    55%{opacity:.9; transform:scale(1) rotate(40deg)}
+    100%{opacity:0; transform:scale(.3) rotate(80deg)}
   }
   `;
   document.head.appendChild(s);
@@ -614,6 +636,38 @@ function patchProductStock(){
       if((me && (prof || !me)) || t2>50){ clearInterval(timer2); goAdmin(); }
     },100);
   }
+
+  (function startLogoSpark(){
+    ensureExcelStyle();
+    function place(){
+      var logos=document.querySelectorAll(".logo");
+      logos.forEach(function(logo){
+        if(logo.dataset.spark==="1") return;
+        logo.dataset.spark="1";
+        logo.style.position="relative";
+        var spots=[
+          {t:"-6px",l:"12%",d:"0s"},
+          {t:"-8px",l:"55%",d:".4s"},
+          {t:"2px",l:"92%",d:".8s"},
+          {t:"18px",l:"78%",d:"1.1s"},
+          {t:"-2px",l:"35%",d:"1.4s"},
+          {t:"14px",l:"8%",d:".6s"}
+        ];
+        spots.forEach(function(s,i){
+          var el=document.createElement("span");
+          el.className="spark";
+          el.textContent= i%2===0 ? "✦" : "✧";
+          el.style.top=s.t;
+          el.style.left=s.l;
+          el.style.animationDelay=s.d;
+          el.style.fontSize=(9+Math.random()*5)+"px";
+          logo.appendChild(el);
+        });
+      });
+    }
+    place();
+    setInterval(place, 1500);
+  })();
 
   (function startSnow(){
     ensureExcelStyle();
