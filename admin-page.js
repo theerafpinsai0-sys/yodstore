@@ -397,16 +397,19 @@ function patchProductStock(){
         return toast(res.error.message);
       }
       var codes=Array.isArray(res.data)?res.data:[res.data];
-      var keysHtml=codes.map(function(code){
-        return '<div class="key" style="margin:8px 0">'+esc(code)+'</div>';
+      var keysHtml=codes.map(function(code,i){
+        return '<div style="margin:10px 0 14px">'+
+          '<div class="key" style="margin:0 0 8px">'+esc(code)+'</div>'+
+          '<button type="button" class="btn" style="margin:0;width:100%;padding:12px" data-act="copy" data-v="'+esc(code)+'">คัดลอกรหัส '+(i+1)+'</button>'+
+        '</div>';
       }).join("");
       var allText=codes.join("\n");
       modal('<div class="cm-hd"><h3 style="color:var(--g)">'+ic("check")+' ซื้อสำเร็จ</h3><button class="ic" data-act="x">'+ic("close")+'</button></div>'+
         '<small class="mu">'+esc(v.label)+' · ได้ '+codes.length+' รหัส (ดูย้อนหลังได้ที่หน้าคำสั่งซื้อ)</small>'+
         keysHtml+
-        '<div class="cm-btns">'+
-          '<button class="btn" data-act="copy" data-v="'+esc(allText)+'">คัดลอกทั้งหมด</button>'+
-          '<button class="btn o" data-act="x">ปิด</button>'+
+        '<div class="cm-btns" style="margin-top:8px">'+
+          '<button type="button" class="btn o" style="flex:1" data-act="copy" data-v="'+esc(allText)+'">คัดลอกทั้งหมด</button>'+
+          '<button type="button" class="btn o" data-act="x">ปิด</button>'+
         '</div>');
       await refreshVariantStock();
       if(typeof refresh==="function") refresh();
