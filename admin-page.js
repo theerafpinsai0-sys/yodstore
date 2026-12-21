@@ -55,6 +55,9 @@ function ensureExcelStyle(){
   .xl-table .col-st{width:96px;text-align:center}
   .xl-table .col-buy{width:100px}
   .xl-table .col-date{width:130px;white-space:nowrap;color:#a87a86}
+  .xl-table .col-del{width:64px;text-align:center}
+  .xl-del{background:none;border:1px solid #6a2a35;color:#ff8a8a;border-radius:8px;padding:4px 8px;font-size:12px;cursor:pointer}
+  .xl-del:active{opacity:.7}
   .xl-pill{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600}
   .xl-pill.ok{background:#14301f;color:#3dd68c;border:1px solid #2a5a40}
   .xl-pill.sold{background:#3a1218;color:#ff8a8a;border:1px solid #6a2a35}
@@ -80,6 +83,7 @@ function keyTable(rows, emptyMsg){
           <th class="col-st">B · สถานะ</th>
           <th class="col-buy">C · ผู้ซื้อ</th>
           <th class="col-date">D · วันที่ขาย</th>
+          <th class="col-del">E · ลบ</th>
         </tr>
       </thead>
       <tbody>
@@ -93,11 +97,26 @@ function keyTable(rows, emptyMsg){
             <td class="col-st">${st}</td>
             <td class="col-buy">${k.used?esc(k.buyer||"-"):"-"}</td>
             <td class="col-date">${k.used?fmtDate(k.sold_at):"-"}</td>
+            <td class="col-del"><button class="xl-del" data-act="delkey" data-id="${k.id}" data-code="${esc(k.code)}">ลบ</button></td>
           </tr>`;
         }).join("")}
       </tbody>
     </table>
   </div>`;
+}
+
+async function deleteKey(id, code){
+  if(!confirm("ลบคีย์นี้ใช่ไหม?\n"+code)) return;
+  if(typeof showLoad==="function") showLoad();
+  try{
+    const {error}=await SB.rpc("ys_delete_key",{p_id:id});
+    if(error){ toast(error.message); return; }
+    toast("ลบคีย์แล้ว");
+    await refreshVariantStock();
+    await admin();
+  }finally{
+    if(typeof hideLoad==="function") hideLoad();
+  }
 }
 
 async function adminWithLoad(){
@@ -356,6 +375,7 @@ function patchProductStock(){
     if(act==="adm-tab"){ e.preventDefault(); __adminTab=t.dataset.t||"all"; adminWithLoad(); return; }
     if(act==="fillkeys"){ e.preventDefault(); openFillKeys(+t.dataset.id, t.dataset.n, t.dataset.v); return; }
     if(act==="savekeys"){ e.preventDefault(); saveKeys(+t.dataset.id, t.dataset.v); return; }
+    if(act==="delkey"){ e.preventDefault(); deleteKey(+t.dataset.id, t.dataset.code||""); return; }
   }, true);
 
   window.addEventListener("hashchange", function(e){
