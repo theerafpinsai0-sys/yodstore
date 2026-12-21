@@ -311,10 +311,13 @@ function patchProductStock(){
     var p=prods.find(function(x){return x.id===selProd;});
     if(!p){ location.hash="shop"; return; }
     var v=VARIANTS.find(function(x){return x.id===selVar;})||VARIANTS[0];
+    var curStock=stockOf(p.id, v.label);
+    if(curStock<=0){ qty=1; }
+    else if(qty>curStock){ qty=curStock; }
+    if(qty<1) qty=1;
     var price=Number(p.price)*v.priceMul;
     var total=price*qty;
-    var curStock=stockOf(p.id, v.label);
-    var canBuy=curStock>0;
+    var canBuy=curStock>0 && qty<=curStock;
 
     $("#app").innerHTML=`<div class="bc"><a href="#shop">สินค้า</a><span class="sep">›</span><span style="color:var(--tx)">${esc(p.name)}</span></div>
       <div class="pd-img" style="--c:${esc(p.color)}">${COVERS[p.category]?`<img src="${COVERS[p.category]}" alt="${esc(p.name)}">`:`<b>SAMPLE</b><span>${esc(p.category)} · ${esc(p.name)}</span>`}</div>
@@ -366,6 +369,34 @@ function patchProductStock(){
     if(!t) return;
     var act=t.getAttribute("data-act");
     var href=t.getAttribute("href")||"";
+
+    // จำกัดจำนวนไม่ให้เกินสต็อกของตัวเลือกที่เลือก
+    if(act==="qty" || act==="mqty"){
+      var p0=prods && prods.find(function(x){return x.id===selProd;});
+      var v0=VARIANTS && (VARIANTS.find(function(x){return x.id===selVar;})||VARIANTS[0]);
+      if(p0 && v0){
+        var maxS=stockOf(p0.id, v0.label);
+        var d=+(t.dataset.d||0);
+        var next=qty+d;
+        if(next<1) next=1;
+        if(maxS>0 && next>maxS){
+          e.preventDefault();
+          e.stopPropagation();
+          qty=maxS;
+          if(typeof toast==="function") toast("เหลือแค่ "+maxS+" ชิ้น");
+          if(typeof product==="function") product();
+          return;
+        }
+        if(maxS<=0){
+          e.preventDefault();
+          e.stopPropagation();
+          qty=1;
+          if(typeof toast==="function") toast("สินค้าหมด");
+          if(typeof product==="function") product();
+          return;
+        }
+      }
+    }
 
     if(act==="admin" || href==="#admin"){ goAdmin(e); return; }
     if(act==="adm-pick-prod"){ e.preventDefault(); __adminProduct=+t.dataset.id; __adminVariant=null; __adminTab="all"; adminWithLoad(); return; }
