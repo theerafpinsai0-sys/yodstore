@@ -164,13 +164,11 @@ function shop(){$("#app").innerHTML=`<h2 class="sec">สินค้าทั้
 async function topup(){const {data}=await SB.from("ys_topups").select("*").order("created_at",{ascending:false}).limit(20);$("#app").innerHTML=`<h2 class="sec">เติมเงินเข้าสู่ระบบ</h2><div class="box"><small>ยอดเงินคงเหลือ</small><div class="bal">${baht(prof?.balance||0)}</div></div><div class="box"><div class="tm-logo"><div class="tm-icon"><img src="tm.PNG" alt="TrueMoney" width="48" height="48"></div><div><div class="tm-name">TrueMoney</div><div class="tm-sub">ซองอังเปา · เติมเงินอัตโนมัติ</div></div></div><small>วางลิงก์ซองอังเปา ยอดเงินจะเข้าระบบทันทีเมื่อรับซองสำเร็จ</small><input id="lk" placeholder="https://gift.truemoney.com/campaign/?v=..."><button class="btn" id="tb" data-act="topup">เติมเงิน</button></div><h2 class="sec">ประวัติการเติมเงิน</h2>${(data||[]).map(t=>`<div class="box row"><small>${new Date(t.created_at).toLocaleString("th-TH")}</small><span>+${baht(t.amount)}</span></div>`).join("")||'<p class="mu c">ยังไม่มีรายการ</p>'}`}
 async function orders(){const {data}=await SB.from("ys_orders").select("*").order("created_at",{ascending:false});
 const list=(data||[]).map(o=>{
-  const oid="#ORD-"+(o.id||"").toString(36).toUpperCase();
-  const dt=new Date(o.created_at).toLocaleString("th-TH",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+const dt=new Date(o.created_at).toLocaleString("th-TH",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
   const cover=COVERS[o.product_name?.includes("iOS")?"IOS":"ANDROID"]||COVERS.ANDROID;
   const dur=o.variant||"12 ชั่วโมง";
   return `<div class="oc">
     <div class="oc-top">
-      <span class="oc-id">${esc(oid)} <button data-act="copy" data-v="${esc(oid)}" title="คัดลอก" style="font-size:12px">คัดลอก</button></span>
       <span class="oc-date">${esc(dt)}</span>
     </div>
     <div class="oc-st">${ic("check")} จัดส่งสำเร็จ</div>
