@@ -26,9 +26,9 @@ async function refreshVariantStock(){
 }
 
 function ensureExcelStyle(){
-  if(document.getElementById("xl-style")) return;
-  var s=document.createElement("style");
-  s.id="xl-style";
+  var s=document.getElementById("xl-style");
+  if(s && s.textContent && s.textContent.indexOf("spinBorder")>=0) return;
+  if(!s){ s=document.createElement("style"); s.id="xl-style"; document.head.appendChild(s); }
   s.textContent=`
   .xl-wrap{overflow:auto;border:1px solid #3a1520;border-radius:10px;background:#0e070a}
   .xl-table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:520px}
@@ -119,21 +119,38 @@ function ensureExcelStyle(){
   }
   .cat,.p{
     position:relative !important;
-    border:1px solid transparent !important;
-    background:
-      linear-gradient(var(--card,#12080c), var(--card,#12080c)) padding-box,
-      linear-gradient(120deg,#ff2d55,#ff8a9a,#ffd0d8,#ff2d55,#ff6b6b,#ff2d55) border-box !important;
-    background-size:100% 100%, 300% 300% !important;
-    animation:cardGlow 3.5s linear infinite !important;
-    box-shadow:0 0 16px #ff2d5533, 0 8px 28px #0006 !important;
+    border:none !important;
+    background:#12080c !important;
+    box-shadow:0 0 20px #ff2d5555, 0 8px 28px #0008 !important;
+    overflow:hidden !important;
+    z-index:0 !important;
   }
-  .cat:active,.p:active{
-    box-shadow:0 0 28px #ff2d5577, 0 8px 32px #0008 !important;
+  .cat::before,.p::before{
+    content:"" !important;
+    position:absolute !important;
+    top:50% !important;
+    left:50% !important;
+    width:200% !important;
+    height:200% !important;
+    transform:translate(-50%,-50%) !important;
+    background:conic-gradient(
+      #ff0040, #ff8a00, #ffe600, #00e676, #00bcd4, #7c4dff, #ff0040) !important;
+    animation:spinBorder 2.8s linear infinite !important;
+    z-index:-2 !important;
+    pointer-events:none !important;
   }
-  @keyframes cardGlow{
-    0%{background-position:0 0, 0% 50%}
-    50%{background-position:0 0, 100% 50%}
-    100%{background-position:0 0, 200% 50%}
+  .cat::after,.p::after{
+    content:"" !important;
+    position:absolute !important;
+    inset:2px !important;
+    border-radius:16px !important;
+    background:#12080c !important;
+    z-index:-1 !important;
+    pointer-events:none !important;
+  }
+  .cat > *,.p > *{ position:relative; z-index:1; }
+  @keyframes spinBorder{
+    to{ transform:translate(-50%,-50%) rotate(360deg); }
   }
   .cat .img,.p .img{
     border-radius:12px;
