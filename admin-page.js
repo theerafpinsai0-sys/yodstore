@@ -1,13 +1,28 @@
 var __adminBusy=false;
-var __adminProduct=null; // product id
-var __adminVariant=null; // '12 ชั่วโมง' | '1 วัน'
-var __adminTab="all"; // all | avail | sold
+var __adminProduct=null;
+var __adminVariant=null;
+var __adminTab="all";
+var __vStock={}; // key: productId|variantLabel -> available
 
 function fmtDate(s){
   if(!s) return "-";
+  try{ return new Date(s).toLocaleString("th-TH",{dateStyle:"short",timeStyle:"short"}); }
+  catch(e){ return String(s); }
+}
+
+function stockOf(pid, label){
+  var n=__vStock[pid+"|"+label];
+  return typeof n==="number" ? n : 0;
+}
+
+async function refreshVariantStock(){
   try{
-    return new Date(s).toLocaleString("th-TH",{dateStyle:"short",timeStyle:"short"});
-  }catch(e){return String(s);}
+    var r=await SB.rpc("ys_public_stock");
+    __vStock={};
+    (r.data||[]).forEach(function(row){
+      __vStock[row.product_id+"|"+row.variant]=Number(row.available)||0;
+    });
+  }catch(e){}
 }
 
 function keyTable(rows, emptyMsg){
@@ -41,6 +56,12 @@ function keyTable(rows, emptyMsg){
   </div>`;
 }
 
+async function adminWithLoad(){
+  if(typeof showLoad==="function") showLoad();
+  try{ await admin(); }
+  finally{ if(typeof hideLoad==="function") hideLoad(); }
+}
+
 async function admin(){
   if(!me){ location.hash="auth"; return; }
   try{
@@ -59,35 +80,31 @@ async function admin(){
   }
   const list=stats||[];
 
-  // ===== STEP 1: เลือกหมวด Android / iOS =====
+  // STEP 1: เลือกหมวด
   if(!__adminProduct){
-    // group by product
-    var prods={};
+    var prodsMap={};
     list.forEach(function(s){
-      if(!prods[s.product_id]) prods[s.product_id]={id:s.product_id,name:s.name,avail:0,sold:0,total:0};
-      prods[s.product_id].avail+=Number(s.available)||0;
-      prods[s.product_id].sold+=Number(s.used)||0;
-      prods[s.product_id].total+=Number(s.total)||0;
+      if(!prodsMap[s.product_id]) prodsMap[s.product_id]={id:s.product_id,name:s.name,avail:0,sold:0,total:0};
+      prodsMap[s.product_id].avail+=Number(s.available)||0;
+      prodsMap[s.product_id].sold+=Number(s.used)||0;
+      prodsMap[s.product_id].total+=Number(s.total)||0;
     });
-    var cards=Object.keys(prods).map(function(pid){
-      var p=prods[pid];
-      return `<div class="box" data-act="adm-pick-prod" data-id="${p.id}" data-n="${esc(p.name)}" style="cursor:pointer">
+    var cards=Object.keys(prodsMap).map(function(pid){
+      var p=prodsMap[pid];
+      return `<div class="box" data-act="adm-pick-prod" data-id="${p.id}" style="cursor:pointer">
         <div class="row"><b style="font-size:18px">${esc(p.name)}</b><span style="color:var(--g)">เลือก →</span></div>
         <div class="row" style="margin-top:8px"><span class="mu">พร้อมขาย</span><b style="color:#3dd68c">${p.avail}</b></div>
         <div class="row"><span class="mu">ขายแล้ว</span><b style="color:#ff8a8a">${p.sold}</b></div>
-        <div class="row"><span class="mu">ทั้งหมด</span><b>${p.total}</b></div>
       </div>`;
     }).join("")||'<div class="box c mu">ยังไม่มีสินค้า</div>';
 
-    $("#app").innerHTML=`
-      <h2 class="sec">แอดมิน · คีย์</h2>
-      <div class="box"><small class="mu">เลือกหมวดสินค้า</small></div>
-      ${cards}`;
+    $("#app").innerHTML=`<h2 class="sec">แอดมิน · คีย์</h2>
+      <div class="box"><small class="mu">เลือกหมวดสินค้า</small></div>${cards}`;
     document.querySelectorAll("nav a[data-r]").forEach(function(a){a.classList.remove("on");});
     return;
   }
 
-  // ===== STEP 2: เลือก 12 ชม / 1 วัน =====
+  // STEP 2: เลือกระยะเวลา
   if(!__adminVariant){
     var pname=(list.find(function(s){return s.product_id===__adminProduct;})||{}).name||"สินค้า";
     var variants=list.filter(function(s){return s.product_id===__adminProduct;});
@@ -96,24 +113,20 @@ async function admin(){
         <div class="row"><b style="font-size:18px">${esc(s.variant)}</b><span style="color:var(--g)">เลือก →</span></div>
         <div class="row" style="margin-top:8px"><span class="mu">พร้อมขาย</span><b style="color:#3dd68c">${s.available}</b></div>
         <div class="row"><span class="mu">ขายแล้ว</span><b style="color:#ff8a8a">${s.used}</b></div>
-        <div class="row"><span class="mu">ทั้งหมด</span><b>${s.total}</b></div>
       </div>`;
     }).join("");
 
-    $("#app").innerHTML=`
-      <h2 class="sec">แอดมิน · คีย์</h2>
+    $("#app").innerHTML=`<h2 class="sec">แอดมิน · คีย์</h2>
       <div class="bc">
         <a href="#admin" data-act="adm-back-prod">หมวด</a>
-        <span class="sep">›</span>
-        <span>${esc(pname)}</span>
+        <span class="sep">›</span><span>${esc(pname)}</span>
       </div>
-      <div class="box"><small class="mu">เลือกระยะเวลา</small></div>
-      ${vcards}`;
+      <div class="box"><small class="mu">เลือกระยะเวลา</small></div>${vcards}`;
     document.querySelectorAll("nav a[data-r]").forEach(function(a){a.classList.remove("on");});
     return;
   }
 
-  // ===== STEP 3: ตารางคีย์ =====
+  // STEP 3: ตารางคีย์
   const {data:keys,error:e2}=await SB.rpc("ys_list_keys",{
     p_product: __adminProduct,
     p_variant: __adminVariant
@@ -129,11 +142,9 @@ async function admin(){
   var show=all;
   if(__adminTab==="avail") show=avail;
   if(__adminTab==="sold") show=sold;
-
   var pname=(list.find(function(s){return s.product_id===__adminProduct;})||{}).name||"สินค้า";
 
-  $("#app").innerHTML=`
-    <h2 class="sec">แอดมิน · คีย์</h2>
+  $("#app").innerHTML=`<h2 class="sec">แอดมิน · คีย์</h2>
     <div class="bc">
       <a href="#admin" data-act="adm-back-prod">หมวด</a>
       <span class="sep">›</span>
@@ -141,27 +152,22 @@ async function admin(){
       <span class="sep">›</span>
       <span>${esc(__adminVariant)}</span>
     </div>
-
     <div class="box">
       <div class="row"><span class="mu">พร้อมขาย</span><b style="color:#3dd68c">${avail.length}</b></div>
       <div class="row"><span class="mu">ขายแล้ว</span><b style="color:#ff8a8a">${sold.length}</b></div>
       <div class="row"><span class="mu">ทั้งหมด</span><b>${all.length}</b></div>
     </div>
-
     <div class="row" style="margin:12px 0;gap:8px">
       <button class="btn" style="margin:0;width:auto;padding:10px 16px" data-act="fillkeys" data-id="${__adminProduct}" data-n="${esc(pname)}" data-v="${esc(__adminVariant)}">+ เติมคีย์</button>
     </div>
-
     <div class="chips">
       <button class="${__adminTab==="all"?"on":""}" data-act="adm-tab" data-t="all">ทั้งหมด (${all.length})</button>
       <button class="${__adminTab==="avail"?"on":""}" data-act="adm-tab" data-t="avail">พร้อมขาย (${avail.length})</button>
       <button class="${__adminTab==="sold"?"on":""}" data-act="adm-tab" data-t="sold">ขายแล้ว (${sold.length})</button>
     </div>
-
     <div class="box" style="padding:8px 10px">
       ${keyTable(show, __adminTab==="sold"?"ยังไม่มีคีย์ที่ขาย":"ยังไม่มีคีย์พร้อมขาย — กดเติมคีย์")}
     </div>`;
-
   document.querySelectorAll("nav a[data-r]").forEach(function(a){a.classList.remove("on");});
 }
 
@@ -189,7 +195,8 @@ async function saveKeys(id,variant){
   if(error){toast(error.message);if(btn){btn.disabled=false;btn.textContent="บันทึกคีย์";}return;}
   $("#m").classList.remove("on");
   toast("เพิ่มคีย์สำเร็จ "+data+" รายการ");
-  admin();
+  await refreshVariantStock();
+  await adminWithLoad();
 }
 
 async function goAdmin(e){
@@ -203,12 +210,10 @@ async function goAdmin(e){
       await new Promise(function(r){setTimeout(r,100);});
     }
     try{ history.replaceState(null,"","#admin"); }catch(err){ location.hash="admin"; }
-    if(typeof showLoad==="function") showLoad();
-    await admin();
+    await adminWithLoad();
   }catch(err){
     if(typeof toast==="function") toast(String(err&&err.message||err));
   }finally{
-    if(typeof hideLoad==="function") hideLoad();
     __adminBusy=false;
   }
 }
@@ -238,6 +243,65 @@ function injectAdminLink(){
   }catch(err){}
 }
 
+// ===== หน้าสินค้า: แสดงสต็อกตามตัวเลือกจริง =====
+function patchProductStock(){
+  if(typeof product!=="function") return;
+  var oldProduct=product;
+  product=function(){
+    var p=prods.find(function(x){return x.id===selProd;});
+    if(!p){ location.hash="shop"; return; }
+    var v=VARIANTS.find(function(x){return x.id===selVar;})||VARIANTS[0];
+    var price=Number(p.price)*v.priceMul;
+    var total=price*qty;
+    var curStock=stockOf(p.id, v.label);
+    var canBuy=curStock>0;
+
+    $("#app").innerHTML=`<div class="bc"><a href="#shop">สินค้า</a><span class="sep">›</span><span style="color:var(--tx)">${esc(p.name)}</span></div>
+      <div class="pd-img" style="--c:${esc(p.color)}">${COVERS[p.category]?`<img src="${COVERS[p.category]}" alt="${esc(p.name)}">`:`<b>SAMPLE</b><span>${esc(p.category)} · ${esc(p.name)}</span>`}</div>
+      <div class="box"><h3 style="margin-bottom:4px">${esc(p.name)}</h3><small class="mu">รายละเอียดสินค้า</small>
+        <p style="margin:8px 0 0;font-size:14px;color:var(--mu)">สินค้าดิจิทัล ส่งมอบอัตโนมัติหลังชำระเงิน</p></div>
+      <div class="box">
+        <div class="row" style="margin-bottom:4px"><h3 style="font-size:16px">เลือกตัวเลือก</h3><small class="mu">${VARIANTS.length} ตัวเลือก</small></div>
+        <div class="vars">${VARIANTS.map(function(x){
+          var st=stockOf(p.id, x.label);
+          return `<div class="var ${selVar===x.id?"on":""}" data-act="var" data-v="${x.id}">
+            <div class="vl">${x.label}</div>
+            <div class="vp">${baht(Number(p.price)*x.priceMul)}</div>
+            <div class="vs">เหลือ ${st} ชิ้น</div>
+          </div>`;
+        }).join("")}</div>
+        <div class="qty"><span class="mu">จำนวน</span>
+          <div class="ctl"><button data-act="qty" data-d="-1">−</button><span>${qty}</span><button data-act="qty" data-d="1">+</button></div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <div><small class="mu">ราคารวมทั้งสิ้น</small><div style="font-size:13px;color:var(--mu)">${qty} ชิ้น × ${baht(price)}</div></div>
+          <span style="font-size:24px">${baht(total)}</span>
+        </div>
+        <button class="btn" data-act="buy" data-id="${p.id}" ${canBuy?"":"disabled"} style="margin-top:12px">${canBuy?"ซื้อสินค้า":"สินค้าหมด"}</button>
+      </div>
+      <div class="box">
+        <h3 style="font-size:15px;margin-bottom:8px">ข้อมูลสินค้า</h3>
+        <div class="info-row"><span class="l">หมวดหมู่</span><b>${esc(p.category)}</b></div>
+        <div class="info-row"><span class="l">สถานะ</span><span class="badge">${canBuy?"พร้อมขาย":"หมด"}</span></div>
+        <div class="info-row"><span class="l">คงเหลือ (${esc(v.label)})</span><b>${curStock} ชิ้น</b></div>
+        <div class="info-row"><span class="l">ประเภท</span><b>ส่งอัตโนมัติ</b></div>
+      </div>`;
+  };
+
+  // refresh stock after buy success - patch doBuy if exists via click interceptor is enough
+  // also refresh when entering product page
+  var oldRoute=route;
+  if(typeof route==="function"){
+    route=async function(){
+      var h=(location.hash||"#home").slice(1);
+      if(h==="product" || h==="shop" || h==="home"){
+        await refreshVariantStock();
+      }
+      return oldRoute();
+    };
+  }
+}
+
 (function(){
   document.addEventListener("click", function(e){
     var t=e.target.closest && e.target.closest("[data-act], a[href='#admin']");
@@ -252,14 +316,14 @@ function injectAdminLink(){
       __adminProduct=+t.dataset.id;
       __adminVariant=null;
       __adminTab="all";
-      admin();
+      adminWithLoad();
       return;
     }
     if(act==="adm-pick-var"){
       e.preventDefault();
       __adminVariant=t.dataset.v;
       __adminTab="all";
-      admin();
+      adminWithLoad();
       return;
     }
     if(act==="adm-back-prod"){
@@ -267,20 +331,20 @@ function injectAdminLink(){
       __adminProduct=null;
       __adminVariant=null;
       __adminTab="all";
-      admin();
+      adminWithLoad();
       return;
     }
     if(act==="adm-back-var"){
       e.preventDefault();
       __adminVariant=null;
       __adminTab="all";
-      admin();
+      adminWithLoad();
       return;
     }
     if(act==="adm-tab"){
       e.preventDefault();
       __adminTab=t.dataset.t||"all";
-      admin();
+      adminWithLoad();
       return;
     }
     if(act==="fillkeys"){
@@ -310,12 +374,25 @@ function injectAdminLink(){
     };
   }
 
+  // patch product stock after app is ready
+  var tries=0;
+  var timer=setInterval(function(){
+    tries++;
+    if(typeof product==="function" && typeof VARIANTS!=="undefined"){
+      clearInterval(timer);
+      patchProductStock();
+      refreshVariantStock();
+    }else if(tries>80){
+      clearInterval(timer);
+    }
+  },100);
+
   if((location.hash||"").replace(/^#/,"")==="admin"){
-    var tries=0;
-    var timer=setInterval(function(){
-      tries++;
-      if((me && (prof || !me)) || tries>50){
-        clearInterval(timer);
+    var t2=0;
+    var timer2=setInterval(function(){
+      t2++;
+      if((me && (prof || !me)) || t2>50){
+        clearInterval(timer2);
         goAdmin();
       }
     },100);
