@@ -1,2 +1,24 @@
 <!doctype html>
-<!-- RESTORE_MARKER -->
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YODstore</title>
+<script>
+// Temporary bootstrap: load last good index then inject admin
+fetch('https://cdn.jsdelivr.net/gh/theerafpinsai0-sys/yodstore@8e9b7e09fbcd938dd5d11694d992b704c23bf8fa/index.html')
+  .then(r=>r.text())
+  .then(html=>{
+    document.open();
+    document.write(html);
+    document.close();
+    const s=document.createElement('script');
+    s.src='admin-page.js';
+    s.onload=()=>{ try{ /* admin patches route/drawer */ }catch(e){} };
+    document.body.appendChild(s);
+  })
+  .catch(()=>{document.body.innerHTML='<p style="color:#fff;padding:20px">โหลดไม่สำเร็จ รีเฟรชใหม่</p>'});
+</script>
+</head>
+<body style="background:#0a0608;color:#fff;font-family:sans-serif;padding:24px">กำลังโหลด...</body>
+</html>
