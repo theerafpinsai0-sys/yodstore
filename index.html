@@ -2,23 +2,28 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>YODstore</title>
-<script>
-// Temporary bootstrap: load last good index then inject admin
-fetch('https://cdn.jsdelivr.net/gh/theerafpinsai0-sys/yodstore@8e9b7e09fbcd938dd5d11694d992b704c23bf8fa/index.html')
-  .then(r=>r.text())
-  .then(html=>{
-    document.open();
-    document.write(html);
-    document.close();
-    const s=document.createElement('script');
-    s.src='admin-page.js';
-    s.onload=()=>{ try{ /* admin patches route/drawer */ }catch(e){} };
-    document.body.appendChild(s);
-  })
-  .catch(()=>{document.body.innerHTML='<p style="color:#fff;padding:20px">โหลดไม่สำเร็จ รีเฟรชใหม่</p>'});
-</script>
 </head>
-<body style="background:#0a0608;color:#fff;font-family:sans-serif;padding:24px">กำลังโหลด...</body>
+<body style="background:#0a0608;color:#fff0f3;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0">
+<div>กำลังโหลด...</div>
+<script>
+(async()=>{
+  const r=await fetch("https://cdn.jsdelivr.net/gh/theerafpinsai0-sys/yodstore@8e9b7e09fbcd938dd5d11694d992b704c23bf8fa/index.html");
+  let html=await r.text();
+  html=html.replace("refresh();\n</script>","</script>");
+  document.open();
+  document.write(html);
+  document.close();
+  await new Promise(res=>{
+    const s=document.createElement("script");
+    s.src="admin-page.js";
+    s.onload=res;
+    s.onerror=res;
+    document.body.appendChild(s);
+  });
+  if(typeof refresh==="function") refresh();
+})().catch(e=>{document.body.innerHTML="<p style=\"padding:24px\">โหลดไม่สำเร็จ: "+e.message+"</p>"});
+</script>
+</body>
 </html>
