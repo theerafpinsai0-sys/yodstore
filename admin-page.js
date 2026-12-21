@@ -27,7 +27,7 @@ async function refreshVariantStock(){
 
 function ensureExcelStyle(){
   var s=document.getElementById("xl-style");
-  if(s && s.textContent && s.textContent.indexOf("logoSpark")>=0) return;
+  if(s && s.textContent && s.textContent.indexOf("runLight")>=0) return;
   if(!s){ s=document.createElement("style"); s.id="xl-style"; document.head.appendChild(s); }
   s.textContent=`
   .xl-wrap{overflow:auto;border:1px solid #3a1520;border-radius:10px;background:#0e070a}
@@ -120,31 +120,44 @@ function ensureExcelStyle(){
   .cat,.p{
     position:relative !important;
     border:none !important;
-    background:#12080c !important;
-    box-shadow:0 0 20px #ff2d5555, 0 8px 28px #0008 !important;
+    background:#0e070a !important;
+    box-shadow:
+      0 0 12px #ff2d5588,
+      0 0 28px #7c4dff55,
+      0 8px 32px #000a !important;
     overflow:hidden !important;
     z-index:0 !important;
+    isolation:isolate !important;
   }
   .cat::before,.p::before{
     content:"" !important;
     position:absolute !important;
     top:50% !important;
     left:50% !important;
-    width:200% !important;
-    height:200% !important;
+    width:220% !important;
+    height:220% !important;
     transform:translate(-50%,-50%) !important;
     background:conic-gradient(
-      #ff0040, #ff8a00, #ffe600, #00e676, #00bcd4, #7c4dff, #ff0040) !important;
-    animation:spinBorder 2.8s linear infinite !important;
+      from 0deg,
+      #ff004c 0deg,
+      #ff7a00 50deg,
+      #ffe600 90deg,
+      #00ff88 140deg,
+      #00e5ff 180deg,
+      #6a5cff 230deg,
+      #ff2bd6 280deg,
+      #ff004c 360deg) !important;
+    animation:spinBorder 2.2s linear infinite !important;
     z-index:-2 !important;
     pointer-events:none !important;
+    filter:blur(0.5px) saturate(1.4) brightness(1.15);
   }
   .cat::after,.p::after{
     content:"" !important;
     position:absolute !important;
-    inset:2px !important;
-    border-radius:16px !important;
-    background:#12080c !important;
+    inset:2.5px !important;
+    border-radius:15px !important;
+    background:#0e070a !important;
     z-index:-1 !important;
     pointer-events:none !important;
   }
@@ -155,6 +168,27 @@ function ensureExcelStyle(){
   .cat .img,.p .img{
     border-radius:12px;
     overflow:hidden;
+  }
+  .cat .runlight,.p .runlight{
+    position:absolute;
+    width:40%;
+    height:3px;
+    border-radius:3px;
+    background:linear-gradient(90deg,transparent,#fff,#ffe6ff,transparent);
+    box-shadow:0 0 10px #fff, 0 0 18px #ff66cc, 0 0 28px #ff2d55;
+    z-index:2;
+    pointer-events:none;
+    animation:runLight 2.4s linear infinite;
+  }
+  @keyframes runLight{
+    0%{ top:0; left:-40%; width:40%; height:3px; }
+    25%{ top:0; left:100%; width:40%; height:3px; }
+    25.01%{ top:0; left:calc(100% - 3px); width:3px; height:40%; }
+    50%{ top:100%; left:calc(100% - 3px); width:3px; height:40%; }
+    50.01%{ top:calc(100% - 3px); left:100%; width:40%; height:3px; }
+    75%{ top:calc(100% - 3px); left:-40%; width:40%; height:3px; }
+    75.01%{ top:100%; left:0; width:3px; height:40%; }
+    100%{ top:-40%; left:0; width:3px; height:40%; }
   }
   .logo{
     position:relative !important;
@@ -636,6 +670,20 @@ function patchProductStock(){
       if((me && (prof || !me)) || t2>50){ clearInterval(timer2); goAdmin(); }
     },100);
   }
+
+  (function startCardLights(){
+    ensureExcelStyle();
+    function place(){
+      document.querySelectorAll(".cat,.p").forEach(function(card){
+        if(card.querySelector(".runlight")) return;
+        var rl=document.createElement("span");
+        rl.className="runlight";
+        card.appendChild(rl);
+      });
+    }
+    place();
+    setInterval(place, 1200);
+  })();
 
   (function startLogoSpark(){
     ensureExcelStyle();
