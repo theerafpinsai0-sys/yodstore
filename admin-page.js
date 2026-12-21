@@ -313,26 +313,40 @@ async function goAdmin(e){
 
 function injectAdminLink(){
   try{
-    if(!(prof && prof.is_admin)) return;
     var mid=document.querySelector("#dm .mid");
     if(!mid) return;
-    var existing=mid.querySelector('[data-act="admin"], a[href="#admin"]');
-    if(existing){
-      existing.setAttribute("data-act","admin");
-      existing.setAttribute("href","#admin");
-      return;
+
+    if(prof && prof.is_admin){
+      var existing=mid.querySelector('[data-act="admin"], a[href="#admin"]');
+      if(existing){
+        existing.setAttribute("data-act","admin");
+        existing.setAttribute("href","#admin");
+      }else{
+        var a=document.createElement("a");
+        a.className="mi";
+        a.href="#admin";
+        a.setAttribute("data-act","admin");
+        a.innerHTML=(typeof ic==="function"?ic("box"):"")+" แอดมิน · คีย์";
+        var lbl=[].slice.call(mid.querySelectorAll(".lbl")).find(function(x){return x.textContent.indexOf("บัญชี")>=0;});
+        if(lbl){
+          var ref=lbl.nextElementSibling;
+          while(ref && ref.classList.contains("mi")) ref=ref.nextElementSibling;
+          mid.insertBefore(a, ref);
+        }else mid.appendChild(a);
+      }
     }
-    var a=document.createElement("a");
-    a.className="mi";
-    a.href="#admin";
-    a.setAttribute("data-act","admin");
-    a.innerHTML=(typeof ic==="function"?ic("box"):"")+" แอดมิน · คีย์";
-    var lbl=[].slice.call(mid.querySelectorAll(".lbl")).find(function(x){return x.textContent.indexOf("บัญชี")>=0;});
-    if(lbl){
-      var ref=lbl.nextElementSibling;
-      while(ref && ref.classList.contains("mi")) ref=ref.nextElementSibling;
-      mid.insertBefore(a, ref);
-    }else mid.appendChild(a);
+
+    if(me){
+      var oldOut=mid.querySelector('[data-act="out"]');
+      if(oldOut) oldOut.remove();
+      var out=document.createElement("button");
+      out.type="button";
+      out.className="btn";
+      out.setAttribute("data-act","out");
+      out.style.cssText="margin:16px 0 8px;width:100%;padding:14px;background:transparent;border:1px solid #ff6b6b88;color:#ff8a8a";
+      out.innerHTML=(typeof ic==="function"?ic("logout"):"")+" ออกจากระบบ";
+      mid.appendChild(out);
+    }
   }catch(err){}
 }
 
@@ -499,6 +513,18 @@ function patchProductStock(){
     if(act==="fillkeys"){ e.preventDefault(); openFillKeys(+t.dataset.id, t.dataset.n, t.dataset.v); return; }
     if(act==="savekeys"){ e.preventDefault(); saveKeys(+t.dataset.id, t.dataset.v); return; }
     if(act==="delkey"){ e.preventDefault(); deleteKey(+t.dataset.id, t.dataset.code||""); return; }
+    if(act==="out"){
+      e.preventDefault();
+      e.stopPropagation();
+      (async function(){
+        try{ await SB.auth.signOut(); }catch(err){}
+        if(typeof toast==="function") toast("ออกจากระบบแล้ว");
+        location.hash="home";
+        if(typeof refresh==="function") await refresh();
+        else location.reload();
+      })();
+      return;
+    }
   }, true);
 
   window.addEventListener("hashchange", function(e){
