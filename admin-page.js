@@ -1,15 +1,15 @@
+var __adminBusy=false;
 async function admin(){
   if(!me){
     location.hash="auth";
     return;
   }
-  // ดึงโปรไฟล์ใหม่ทุกครั้งเพื่อเช็คสิทธิ์
   try{
     const r=await SB.from("ys_profiles").select("*").eq("id",me.id).maybeSingle();
     if(r.data) prof=r.data;
   }catch(e){}
   if(!prof || !prof.is_admin){
-    $("#app").innerHTML=`<h2 class="sec">แอดมิน</h2><div class="box c"><p>บัญชีนี้ยังไม่มีสิทธิ์แอดมิน</p><p class="mu">username: ${esc(prof&&prof.username||"-")} · is_admin: ${String(!!(prof&&prof.is_admin))}</p><button class="btn" data-act="x" onclick="location.hash='home'">กลับหน้าแรก</button></div>`;
+    $("#app").innerHTML=`<h2 class="sec">แอดมิน</h2><div class="box c"><p>บัญชีนี้ยังไม่มีสิทธิ์แอดมิน</p><p class="mu">username: ${esc(prof&&prof.username||"-")}</p><button class="btn" onclick="location.hash='home'">กลับหน้าแรก</button></div>`;
     return;
   }
   const {data:stats,error}=await SB.rpc("ys_key_stats");
@@ -51,57 +51,90 @@ async function saveKeys(id){
   admin();
 }
 async function goAdmin(e){
-  if(e){e.preventDefault();e.stopPropagation();}
-  try{ if($("#d")) $("#d").classList.remove("on"); }catch(err){}
-  try{ history.replaceState(null,"","#admin"); }catch(err){ location.hash="admin"; }
-  if(typeof showLoad==="function") showLoad();
-  try{ await admin(); }
-  catch(err){ toast(String(err&&err.message||err)); }
-  finally{ if(typeof hideLoad==="function") hideLoad(); }
+  if(e){try{e.preventDefault();e.stopPropagation();}catch(err){}}
+  if(__adminBusy) return;
+  __adminBusy=true;
+  try{
+    try{ if($("#d")) $("#d").classList.remove("on"); }catch(err){}
+    // รอให้ login/profile โหลดเสร็จก่อน (กรณีเพิ่งเปิดแอป)
+    for(var i=0;i<40;i++){
+      if(me!==null && me!==undefined){
+        if(!me || prof) break;
+      }
+      await new Promise(function(r){setTimeout(r,100);});
+    }
+    try{ history.replaceState(null,"","#admin"); }catch(err){ location.hash="admin"; }
+    if(typeof showLoad==="function") showLoad();
+    await admin();
+  }catch(err){
+    if(typeof toast==="function") toast(String(err&&err.message||err));
+  }finally{
+    if(typeof hideLoad==="function") hideLoad();
+    __adminBusy=false;
+  }
+}
+function injectAdminLink(){
+  try{
+    if(!(prof && prof.is_admin)) return;
+    var mid=document.querySelector("#dm .mid");
+    if(!mid) return;
+    var existing=mid.querySelector('[data-act="admin"], a[href="#admin"]');
+    if(existing){
+      existing.setAttribute("data-act","admin");
+      existing.setAttribute("href","#admin");
+      return;
+    }
+    var a=document.createElement("a");
+    a.className="mi";
+    a.href="#admin";
+    a.setAttribute("data-act","admin");
+    a.innerHTML=(typeof ic==="function"?ic("box"):"")+" แอดมิน · เติมคีย์";
+    var lbl=[].slice.call(mid.querySelectorAll(".lbl")).find(function(x){return x.textContent.indexOf("บัญชี")>=0;});
+    if(lbl){
+      var ref=lbl.nextElementSibling;
+      while(ref && ref.classList.contains("mi")) ref=ref.nextElementSibling;
+      mid.insertBefore(a, ref);
+    }else mid.appendChild(a);
+  }catch(err){}
 }
 (function(){
-  function onHash(e){
-    if((location.hash||"").replace(/^#/,"")==="admin"){
-      if(e&&e.stopImmediatePropagation) e.stopImmediatePropagation();
-      goAdmin();
-    }
-  }
-  window.addEventListener("hashchange", onHash, true);
   document.addEventListener("click", function(e){
-    var a=e.target.closest && e.target.closest('a[href="#admin"]');
-    if(a){ goAdmin(e); return; }
-    var t=e.target.closest && e.target.closest("[data-act]");
+    var t=e.target.closest && e.target.closest("[data-act], a[href='#admin']");
     if(!t) return;
-    var act=t.dataset.act;
+    var act=t.getAttribute("data-act");
+    var href=t.getAttribute("href")||"";
+    if(act==="admin" || href==="#admin"){
+      goAdmin(e);
+      return;
+    }
     if(act==="fillkeys"){ e.preventDefault(); openFillKeys(+t.dataset.id, t.dataset.n); }
     if(act==="savekeys"){ e.preventDefault(); saveKeys(+t.dataset.id); }
   }, true);
-  // patch drawer
+
+  window.addEventListener("hashchange", function(e){
+    if((location.hash||"").replace(/^#/,"")==="admin"){
+      if(e && e.stopImmediatePropagation) e.stopImmediatePropagation();
+      goAdmin();
+    }
+  }, true);
+
   if(typeof drawer==="function"){
     var oldDrawer=drawer;
     drawer=function(){
       oldDrawer();
-      try{
-        if(prof && prof.is_admin){
-          var mid=document.querySelector("#dm .mid");
-          if(mid && !mid.querySelector('a[href="#admin"]')){
-            var a=document.createElement("a");
-            a.className="mi";
-            a.href="#admin";
-            a.innerHTML=(typeof ic==="function"?ic("box"):"")+" แอดมิน · เติมคีย์";
-            a.addEventListener("click", goAdmin);
-            var lbl=[].slice.call(mid.querySelectorAll(".lbl")).find(function(x){return x.textContent.indexOf("บัญชี")>=0;});
-            if(lbl){
-              var ref=lbl.nextElementSibling;
-              while(ref && ref.classList.contains("mi")) ref=ref.nextElementSibling;
-              mid.insertBefore(a, ref);
-            }else mid.appendChild(a);
-          }
-        }
-      }catch(err){}
+      injectAdminLink();
     };
   }
+
+  // ถ้ารีเฟรชมาที่ #admin ให้รอโหลดเสร็จก่อน
   if((location.hash||"").replace(/^#/,"")==="admin"){
-    setTimeout(function(){ goAdmin(); }, 100);
+    var tries=0;
+    var timer=setInterval(function(){
+      tries++;
+      if((me && (prof || !me)) || tries>50){
+        clearInterval(timer);
+        goAdmin();
+      }
+    },100);
   }
 })();
