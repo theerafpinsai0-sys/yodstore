@@ -2,7 +2,7 @@
 (function(){
   var PAY_TM_PHONE="0839319627";
   var PAY_TM_NAME="ธีรเทพ อินทร์ใส";
-  var QR_IMG=window.__YOD_PP_QR||"";
+  var QR_IMG=window.__YOD_PP_QR||"promptpay-qr.jpg";
 
   function bahtLocal(n){
     if(typeof baht==="function") return baht(n);
@@ -36,9 +36,7 @@
       el.innerHTML=
         '<div style="text-align:center;margin-bottom:12px">'+
           '<b style="display:block;margin-bottom:8px">สแกน QR พร้อมเพย์</b>'+
-          (QR_IMG
-            ? '<img src="'+QR_IMG+'" alt="PromptPay QR" style="width:min(280px,100%);border-radius:12px;background:#fff;padding:8px">'
-            : '<div class="mu">กำลังโหลด QR...</div>')+
+          '<img src="'+QR_IMG+'" alt="PromptPay QR" style="width:min(280px,100%);border-radius:12px;background:#fff;padding:8px" onerror="this.style.display=\'none\'">'+ 
           '<div style="margin-top:8px"><b>'+PAY_TM_NAME+'</b></div>'+
           '<small class="mu">สแกนแล้วโอน → แนบสลิปด้านล่าง · ไม่ใช้เบอร์</small>'+
         '</div>'+
