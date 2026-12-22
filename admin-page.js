@@ -79,7 +79,7 @@ function patchProductStock(){
   }
 }
 
-/* ===== Micro UX: press + success check (no skeleton) ===== */
+/* ===== Micro UX: press + success check; load matches real work ===== */
 function ysEnsureMicroCss(){
   if(document.getElementById("ys-micro-css")) return;
   var st=document.createElement("style");
@@ -102,11 +102,14 @@ function ysShowLoad(){
   ysEnsureMicroCss();
   if(typeof showLoad==="function") showLoad();
   if(__ysLoadTimer) clearTimeout(__ysLoadTimer);
-  __ysLoadTimer=setTimeout(ysHideLoad, 600);
+  __ysLoadTimer=setTimeout(ysHideLoad, 450);
 }
 function ysHideLoad(){
   if(__ysLoadTimer){clearTimeout(__ysLoadTimer);__ysLoadTimer=null;}
   if(typeof hideLoad==="function") hideLoad();
+}
+function ysHashName(){
+  return (location.hash||"#home").replace(/^#/,"").split("?")[0]||"home";
 }
 function installPageTransitions(){
   ysEnsureMicroCss();
@@ -119,33 +122,19 @@ function installPageTransitions(){
         return;
       }
       __ysRouteLock=true;
-      var t0=Date.now();
-      ysShowLoad();
+      var h=ysHashName();
+      var light=(h==="home"||h==="shop"||h==="product"||h==="");
+      if(light) ysShowLoad();
       try{
         await _route.apply(this,arguments);
       }finally{
-        var left=Math.max(0, 160-(Date.now()-t0));
         setTimeout(function(){
           ysHideLoad();
           __ysRouteLock=false;
-        }, left);
+        }, light ? 40 : 60);
       }
     };
     route.__ysPatched=true;
-  }
-
-  if(!window.__ysNavFx){
-    window.__ysNavFx=true;
-    document.addEventListener("click",function(e){
-      var a=e.target.closest&&e.target.closest("nav a[href^='#'], a.mi[href^='#']");
-      if(!a) return;
-      var href=a.getAttribute("href")||"";
-      if(!href||href.charAt(0)!=="#") return;
-      var next=href.slice(1)||"home";
-      var cur=(location.hash||"#home").slice(1);
-      if(next===cur) return;
-      ysShowLoad();
-    },true);
   }
 }
 
