@@ -77,13 +77,13 @@ function patchProductStock(){
   }
 }
 
-/* ===== Page transition: spinner only (no opacity hide — never blank) ===== */
+/* ===== Page transition: visible short spinner on every page change ===== */
 var __ysRouteLock=false;
 var __ysLoadTimer=null;
 function ysShowLoad(){
   if(typeof showLoad==="function") showLoad();
   if(__ysLoadTimer) clearTimeout(__ysLoadTimer);
-  __ysLoadTimer=setTimeout(ysHideLoad, 900);
+  __ysLoadTimer=setTimeout(ysHideLoad, 1000);
 }
 function ysHideLoad(){
   if(__ysLoadTimer){clearTimeout(__ysLoadTimer);__ysLoadTimer=null;}
@@ -95,7 +95,7 @@ function installPageTransitions(){
     st.id="ys-page-fx";
     st.textContent=
       "#ld{z-index:9999}"+ 
-      "#ld .spin{width:40px;height:40px;border:3px solid rgba(255,255,255,.15);border-top-color:var(--g,#f22ac4);border-radius:50%;animation:ys-spin .55s linear infinite}"+ 
+      "#ld .spin{width:42px;height:42px;border:3px solid rgba(255,255,255,.18);border-top-color:var(--g,#f22ac4);border-radius:50%;animation:ys-spin .55s linear infinite}"+ 
       "@keyframes ys-spin{to{transform:rotate(360deg)}}";
     document.head.appendChild(st);
   }
@@ -108,17 +108,33 @@ function installPageTransitions(){
         return;
       }
       __ysRouteLock=true;
+      var t0=Date.now();
       ysShowLoad();
       try{
         await _route.apply(this,arguments);
       }finally{
+        var left=Math.max(0, 380-(Date.now()-t0));
         setTimeout(function(){
           ysHideLoad();
           __ysRouteLock=false;
-        },120);
+        }, left);
       }
     };
     route.__ysPatched=true;
+  }
+
+  if(!window.__ysNavFx){
+    window.__ysNavFx=true;
+    document.addEventListener("click",function(e){
+      var a=e.target.closest&&e.target.closest("nav a[href^='#'], a.mi[href^='#']");
+      if(!a) return;
+      var href=a.getAttribute("href")||"";
+      if(!href||href.charAt(0)!=="#") return;
+      var next=href.slice(1)||"home";
+      var cur=(location.hash||"#home").slice(1);
+      if(next===cur) return;
+      ysShowLoad();
+    },true);
   }
 }
 
