@@ -67,8 +67,10 @@ function patchProductStock(){
       }
       if(res&&res.error){try{$("#m").classList.remove("on");}catch(e){}return toast(res.error.message);}
       var codes=Array.isArray(res.data)?res.data:[res.data];
-      modal('<div class="cm-hd"><h3 style="color:var(--g)">ซื้อสำเร็จ</h3><button class="ic" data-act="x">x</button></div>'+
-        '<small class="mu">'+esc(v.label)+(q>1?' × '+q:'')+' · รหัสสินค้าของคุณ</small>'+
+      modal(
+        '<div class="cm-hd"><h3 style="color:var(--g)">ซื้อสำเร็จ</h3><button class="ic" data-act="x">x</button></div>'+
+        '<div class="ys-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></div>'+
+        '<small class="mu" style="display:block;text-align:center;margin-bottom:10px">'+esc(v.label)+(q>1?' × '+q:'')+' · รหัสสินค้าของคุณ</small>'+
         codes.map(function(c){return '<div class="key">'+esc(c)+'</div><button class="btn" data-act="copy" data-v="'+esc(c)+'">คัดลอกรหัส</button>';}).join("")+
         '<div class="cm-btns"><button class="btn o" data-act="x">ปิด</button></div>');
       await refreshVariantStock();
@@ -77,28 +79,68 @@ function patchProductStock(){
   }
 }
 
-/* ===== Page transition: short spinner (~0.2s) on page change ===== */
+/* ===== Micro UX: press · skeleton · success check ===== */
+function ysEnsureMicroCss(){
+  if(document.getElementById("ys-micro-css")) return;
+  var st=document.createElement("style");
+  st.id="ys-micro-css";
+  st.textContent=
+    ".btn,.btn.o,button.btn,nav a,[data-act],.var,.p,.cat{transition:transform .12s ease,box-shadow .15s ease,filter .15s ease}"+ 
+    ".btn:active:not(:disabled),.btn.o:active:not(:disabled),button.btn:active:not(:disabled),nav a:active,[data-act]:active,.var:active,.p:active{transform:scale(.95)}"+ 
+    ".btn:not(:disabled):hover{filter:brightness(1.06)}"+ 
+    "@keyframes ys-shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}"+ 
+    ".ys-skel{background:linear-gradient(90deg,rgba(255,255,255,.05) 0%,rgba(255,255,255,.13) 45%,rgba(255,255,255,.05) 90%);background-size:200% 100%;animation:ys-shimmer 1.15s ease-in-out infinite;border-radius:10px}"+ 
+    ".ys-skel-panel{width:min(320px,86vw);padding:8px}"+ 
+    ".ys-skel-line{height:12px;margin:10px 0}"+ 
+    ".ys-skel-card{height:72px;margin:12px 0;border-radius:14px}"+ 
+    ".ys-skel-avatar{width:42px;height:42px;border-radius:50%;margin-bottom:10px}"+ 
+    "#ld.ys-skel-on{display:flex;align-items:center;justify-content:center;background:rgba(8,2,14,.55);backdrop-filter:blur(2px)}"+ 
+    "#ld.ys-skel-on .spin{display:none!important}"+ 
+    "@keyframes ys-pop{0%{transform:scale(0);opacity:0}65%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}"+ 
+    "@keyframes ys-draw{to{stroke-dashoffset:0}}"+ 
+    ".ys-check{width:58px;height:58px;border-radius:50%;background:#22c55e;display:flex;align-items:center;justify-content:center;margin:6px auto 10px;box-shadow:0 0 0 6px rgba(34,197,94,.18);animation:ys-pop .34s ease}"+ 
+    ".ys-check svg{width:30px;height:30px;stroke:#fff;fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}"+ 
+    ".ys-check path{stroke-dasharray:48;stroke-dashoffset:48;animation:ys-draw .38s ease .12s forwards}";
+  document.head.appendChild(st);
+}
+
+function ysSkelHtml(){
+  return '<div class="ys-skel-panel">'+
+    '<div class="ys-skel ys-skel-avatar"></div>'+
+    '<div class="ys-skel ys-skel-line" style="width:48%"></div>'+
+    '<div class="ys-skel ys-skel-card"></div>'+
+    '<div class="ys-skel ys-skel-line"></div>'+
+    '<div class="ys-skel ys-skel-line" style="width:72%"></div>'+
+    '<div class="ys-skel ys-skel-line" style="width:56%"></div>'+
+  '</div>';
+}
+
 var __ysRouteLock=false;
 var __ysLoadTimer=null;
 function ysShowLoad(){
+  ysEnsureMicroCss();
+  var ld=document.getElementById("ld");
+  if(ld){
+    if(!ld.querySelector(".ys-skel-panel")){
+      var hold=document.createElement("div");
+      hold.className="ys-skel-hold";
+      hold.innerHTML=ysSkelHtml();
+      ld.appendChild(hold);
+    }
+    ld.classList.add("ys-skel-on");
+  }
   if(typeof showLoad==="function") showLoad();
   if(__ysLoadTimer) clearTimeout(__ysLoadTimer);
-  __ysLoadTimer=setTimeout(ysHideLoad, 600);
+  __ysLoadTimer=setTimeout(ysHideLoad, 700);
 }
 function ysHideLoad(){
   if(__ysLoadTimer){clearTimeout(__ysLoadTimer);__ysLoadTimer=null;}
   if(typeof hideLoad==="function") hideLoad();
+  var ld=document.getElementById("ld");
+  if(ld) ld.classList.remove("ys-skel-on");
 }
 function installPageTransitions(){
-  if(!document.getElementById("ys-page-fx")){
-    var st=document.createElement("style");
-    st.id="ys-page-fx";
-    st.textContent=
-      "#ld{z-index:9999}"+ 
-      "#ld .spin{width:40px;height:40px;border:3px solid rgba(255,255,255,.18);border-top-color:var(--g,#f22ac4);border-radius:50%;animation:ys-spin .5s linear infinite}"+ 
-      "@keyframes ys-spin{to{transform:rotate(360deg)}}";
-    document.head.appendChild(st);
-  }
+  ysEnsureMicroCss();
 
   if(typeof route==="function" && !route.__ysPatched){
     var _route=route;
@@ -113,7 +155,7 @@ function installPageTransitions(){
       try{
         await _route.apply(this,arguments);
       }finally{
-        var left=Math.max(0, 180-(Date.now()-t0));
+        var left=Math.max(0, 160-(Date.now()-t0));
         setTimeout(function(){
           ysHideLoad();
           __ysRouteLock=false;
@@ -146,9 +188,11 @@ var tries=0;var timer=setInterval(function(){
     clearInterval(timer);
     patchProductStock();
     refreshVariantStock();
+    ysEnsureMicroCss();
     installPageTransitions();
   }else if(tries>80){
     clearInterval(timer);
+    ysEnsureMicroCss();
     installPageTransitions();
   }
 },100);
