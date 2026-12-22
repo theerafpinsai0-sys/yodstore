@@ -18,4 +18,4 @@ document.addEventListener("click",function(e){var t=e.target.closest&&e.target.c
 var tries=0;var timer=setInterval(function(){tries++;if(typeof product==="function"&&typeof VARIANTS!=="undefined"){clearInterval(timer);patchProductStock();refreshVariantStock();}else if(tries>80)clearInterval(timer);},100);
 window.addEventListener("hashchange",function(){if((location.hash||"").slice(1)==="admin")goAdmin();},true);
 })();
-;(function(){var s=document.createElement('script');s.src='topup-page.js?v=3';document.body.appendChild(s);})();
+;(function(){var s=document.createElement('script');s.src='topup-page.js?v=5';document.body.appendChild(s);})();
