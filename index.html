@@ -4,7 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>YODstore</title>
-<!-- RESTORE_PENDING_FULL_CONTENT -->
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700&display=swap" rel="stylesheet">
+<style id="boot">body{margin:0;background:#0d0416;color:#fff0fb;font-family:system-ui,sans-serif}</style>
 </head>
-<body><div id="bootmsg">กำลังกู้คืน...</div></body>
+<body>
+<div id="bootmsg" style="padding:24px;text-align:center">กำลังโหลด...</div>
+<script>
+(async function(){
+  try{
+    var url='https://cdn.jsdelivr.net/gh/theerafpinsai0-sys/yodstore@4e28af4bbc5645faae3ebfd38226211756895a54/index.html';
+    var r=await fetch(url+'?t='+Date.now());
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    var html=await r.text();
+    // force latest admin-page with restored product UI
+    html=html.replace(/admin-page\.js\?v=\d+/g,'admin-page.js?v=21');
+    document.open();
+    document.write(html);
+    document.close();
+  }catch(e){
+    var el=document.getElementById('bootmsg');
+    var msg='โหลดไม่สำเร็จ: '+(e&&e.message?e.message:e);
+    if(el) el.textContent=msg; else document.body.textContent=msg;
+  }
+})();
+</script>
+</body>
 </html>
