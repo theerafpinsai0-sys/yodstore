@@ -77,13 +77,13 @@ function patchProductStock(){
   }
 }
 
-/* ===== Page transition: visible short spinner on every page change ===== */
+/* ===== Page transition: short spinner (~0.2s) on page change ===== */
 var __ysRouteLock=false;
 var __ysLoadTimer=null;
 function ysShowLoad(){
   if(typeof showLoad==="function") showLoad();
   if(__ysLoadTimer) clearTimeout(__ysLoadTimer);
-  __ysLoadTimer=setTimeout(ysHideLoad, 1000);
+  __ysLoadTimer=setTimeout(ysHideLoad, 600);
 }
 function ysHideLoad(){
   if(__ysLoadTimer){clearTimeout(__ysLoadTimer);__ysLoadTimer=null;}
@@ -95,7 +95,7 @@ function installPageTransitions(){
     st.id="ys-page-fx";
     st.textContent=
       "#ld{z-index:9999}"+ 
-      "#ld .spin{width:42px;height:42px;border:3px solid rgba(255,255,255,.18);border-top-color:var(--g,#f22ac4);border-radius:50%;animation:ys-spin .55s linear infinite}"+ 
+      "#ld .spin{width:40px;height:40px;border:3px solid rgba(255,255,255,.18);border-top-color:var(--g,#f22ac4);border-radius:50%;animation:ys-spin .5s linear infinite}"+ 
       "@keyframes ys-spin{to{transform:rotate(360deg)}}";
     document.head.appendChild(st);
   }
@@ -113,7 +113,7 @@ function installPageTransitions(){
       try{
         await _route.apply(this,arguments);
       }finally{
-        var left=Math.max(0, 380-(Date.now()-t0));
+        var left=Math.max(0, 180-(Date.now()-t0));
         setTimeout(function(){
           ysHideLoad();
           __ysRouteLock=false;
