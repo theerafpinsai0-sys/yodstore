@@ -16,8 +16,8 @@
     var r=await fetch(url+'?t='+Date.now());
     if(!r.ok) throw new Error('HTTP '+r.status);
     var html=await r.text();
-    // force latest admin-page with restored product UI
-    html=html.replace(/admin-page\.js\?v=\d+/g,'admin-page.js?v=21');
+    // force latest admin-page (product UI + page transitions)
+    html=html.replace(/admin-page\.js\?v=\d+/g,'admin-page.js?v=22');
     document.open();
     document.write(html);
     document.close();
