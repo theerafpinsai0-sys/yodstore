@@ -25,7 +25,7 @@ window.addEventListener("hashchange",function(){if((location.hash||"").slice(1)=
     document.body.appendChild(t);
   }
   var s=document.createElement("script");
-  s.src="pp-qr.js?v=1";
+  s.src="pp-qr.js?v=2";
   s.onload=loadTopup;
   s.onerror=loadTopup;
   document.body.appendChild(s);
