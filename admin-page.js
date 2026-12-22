@@ -79,7 +79,7 @@ function patchProductStock(){
   }
 }
 
-/* ===== Micro UX: press · skeleton · success check ===== */
+/* ===== Micro UX: press + success check (no skeleton) ===== */
 function ysEnsureMicroCss(){
   if(document.getElementById("ys-micro-css")) return;
   var st=document.createElement("style");
@@ -88,14 +88,6 @@ function ysEnsureMicroCss(){
     ".btn,.btn.o,button.btn,nav a,[data-act],.var,.p,.cat{transition:transform .12s ease,box-shadow .15s ease,filter .15s ease}"+ 
     ".btn:active:not(:disabled),.btn.o:active:not(:disabled),button.btn:active:not(:disabled),nav a:active,[data-act]:active,.var:active,.p:active{transform:scale(.95)}"+ 
     ".btn:not(:disabled):hover{filter:brightness(1.06)}"+ 
-    "@keyframes ys-shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}"+ 
-    ".ys-skel{background:linear-gradient(90deg,rgba(255,255,255,.05) 0%,rgba(255,255,255,.13) 45%,rgba(255,255,255,.05) 90%);background-size:200% 100%;animation:ys-shimmer 1.15s ease-in-out infinite;border-radius:10px}"+ 
-    ".ys-skel-panel{width:min(320px,86vw);padding:8px}"+ 
-    ".ys-skel-line{height:12px;margin:10px 0}"+ 
-    ".ys-skel-card{height:72px;margin:12px 0;border-radius:14px}"+ 
-    ".ys-skel-avatar{width:42px;height:42px;border-radius:50%;margin-bottom:10px}"+ 
-    "#ld.ys-skel-on{display:flex;align-items:center;justify-content:center;background:rgba(8,2,14,.55);backdrop-filter:blur(2px)}"+ 
-    "#ld.ys-skel-on .spin{display:none!important}"+ 
     "@keyframes ys-pop{0%{transform:scale(0);opacity:0}65%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}"+ 
     "@keyframes ys-draw{to{stroke-dashoffset:0}}"+ 
     ".ys-check{width:58px;height:58px;border-radius:50%;background:#22c55e;display:flex;align-items:center;justify-content:center;margin:6px auto 10px;box-shadow:0 0 0 6px rgba(34,197,94,.18);animation:ys-pop .34s ease}"+ 
@@ -104,40 +96,17 @@ function ysEnsureMicroCss(){
   document.head.appendChild(st);
 }
 
-function ysSkelHtml(){
-  return '<div class="ys-skel-panel">'+
-    '<div class="ys-skel ys-skel-avatar"></div>'+
-    '<div class="ys-skel ys-skel-line" style="width:48%"></div>'+
-    '<div class="ys-skel ys-skel-card"></div>'+
-    '<div class="ys-skel ys-skel-line"></div>'+
-    '<div class="ys-skel ys-skel-line" style="width:72%"></div>'+
-    '<div class="ys-skel ys-skel-line" style="width:56%"></div>'+
-  '</div>';
-}
-
 var __ysRouteLock=false;
 var __ysLoadTimer=null;
 function ysShowLoad(){
   ysEnsureMicroCss();
-  var ld=document.getElementById("ld");
-  if(ld){
-    if(!ld.querySelector(".ys-skel-panel")){
-      var hold=document.createElement("div");
-      hold.className="ys-skel-hold";
-      hold.innerHTML=ysSkelHtml();
-      ld.appendChild(hold);
-    }
-    ld.classList.add("ys-skel-on");
-  }
   if(typeof showLoad==="function") showLoad();
   if(__ysLoadTimer) clearTimeout(__ysLoadTimer);
-  __ysLoadTimer=setTimeout(ysHideLoad, 700);
+  __ysLoadTimer=setTimeout(ysHideLoad, 600);
 }
 function ysHideLoad(){
   if(__ysLoadTimer){clearTimeout(__ysLoadTimer);__ysLoadTimer=null;}
   if(typeof hideLoad==="function") hideLoad();
-  var ld=document.getElementById("ld");
-  if(ld) ld.classList.remove("ys-skel-on");
 }
 function installPageTransitions(){
   ysEnsureMicroCss();
