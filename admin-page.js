@@ -19,17 +19,14 @@ var tries=0;var timer=setInterval(function(){tries++;if(typeof product==="functi
 window.addEventListener("hashchange",function(){if((location.hash||"").slice(1)==="admin")goAdmin();},true);
 })();
 ;(function(){
-  var s=document.createElement('script');
-  s.src='qr-data.js?v=2';
-  s.onload=function(){
-    var t=document.createElement('script');
-    t.src='topup-page.js?v=6';
+  function loadTopup(){
+    var t=document.createElement("script");
+    t.src="topup-page.js?v=7";
     document.body.appendChild(t);
-  };
-  s.onerror=function(){
-    var t=document.createElement('script');
-    t.src='topup-page.js?v=6';
-    document.body.appendChild(t);
-  };
+  }
+  var s=document.createElement("script");
+  s.src="pp-qr.js?v=1";
+  s.onload=loadTopup;
+  s.onerror=loadTopup;
   document.body.appendChild(s);
 })();
