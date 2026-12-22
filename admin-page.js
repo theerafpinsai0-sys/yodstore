@@ -12,7 +12,72 @@ async function adminWithLoad(){if(typeof showLoad==="function")showLoad();try{aw
 async function goAdmin(e){if(e){try{e.preventDefault();e.stopPropagation();}catch(err){}}if(__adminBusy)return;__adminBusy=true;try{history.replaceState(null,"","#admin");await adminWithLoad();}finally{__adminBusy=false;}}
 async function openFillKeys(id,name,variant){var v=variant||__adminVariant||"12 ชั่วโมง";modal("<div class=cm-hd><h3>เติมคีย์</h3><button class=ic data-act=x>x</button></div><textarea id=kc rows=10 style='width:100%'></textarea><button class=btn data-act=savekeys data-id="+id+" data-v='"+esc(v)+"'>บันทึก</button>");}
 async function saveKeys(id,variant){var raw=($("#kc")?.value||"").split(/\r?\n/).map(function(s){return s.trim();}).filter(Boolean);if(!raw.length)return toast("ไม่มีคีย์");var r=await SB.rpc("ys_add_keys",{p_product:id,p_codes:raw,p_variant:variant||__adminVariant});if(r.error)return toast(r.error.message);$("#m").classList.remove("on");toast("เพิ่ม "+r.data+" คีย์");await adminWithLoad();}
-function patchProductStock(){if(typeof product!=="function")return;product=function(){var p=prods.find(function(x){return x.id===selProd;});if(!p){location.hash="shop";return;}var v=VARIANTS.find(function(x){return x.id===selVar;})||VARIANTS[0];var cur=stockOf(p.id,v.label);if(qty>cur&&cur>0)qty=cur;if(qty<1)qty=1;var can=cur>0&&qty<=cur;$("#app").innerHTML="<div class=box><h3>"+esc(p.name)+"</h3></div><div class=box><div class=vars>"+VARIANTS.map(function(x){return "<div class='var "+(selVar===x.id?"on":"")+"' data-act=var data-v="+x.id+">"+x.label+" · "+baht(Number(p.price)*x.priceMul)+" · เหลือ "+stockOf(p.id,x.label)+"</div>";}).join("")+"</div><div class=qty><button data-act=qty data-d=-1>-</button><span>"+qty+"</span><button data-act=qty data-d=1>+</button></div><button class=btn data-act=buy data-id="+p.id+" "+(can?"":"disabled")+">"+(can?"ซื้อ":"หมด")+"</button></div>";};if(typeof confirmBuy==="function"){confirmBuy=async function(id){var v=VARIANTS.find(function(x){return x.id===selVar;})||VARIANTS[0];var q=Math.max(1,qty|0);var res=await SB.rpc("ys_buy_qty",{p_product:id,p_variant:v.label,p_mul:v.priceMul,p_qty:q});if(res.error){try{$("#m").classList.remove("on");}catch(e){}return toast(res.error.message);}var codes=Array.isArray(res.data)?res.data:[res.data];modal("<div class=cm-hd><h3>สำเร็จ</h3><button class=ic data-act=x>x</button></div>"+codes.map(function(c){return "<div class=key>"+esc(c)+"</div><button class=btn data-act=copy data-v='"+esc(c)+"'>คัดลอก</button>";}).join(""));await refreshVariantStock();if(typeof refresh==="function")refresh();};}}
+function patchProductStock(){
+  if(typeof product!=="function")return;
+  // Restore original rich product UI, inject per-variant stock from keys table
+  product=function(){
+    var p=prods.find(function(x){return x.id===selProd;});
+    if(!p){location.hash="shop";return;}
+    var v=VARIANTS.find(function(x){return x.id===selVar;})||VARIANTS[0];
+    var price=Number(p.price)*v.priceMul;
+    var total=price*qty;
+    var cur=stockOf(p.id,v.label);
+    if(qty>cur&&cur>0)qty=cur;
+    if(qty<1)qty=1;
+    var can=cur>0&&qty<=cur;
+    var totalAvail=0,totalSold=Number(p.sold)||0;
+    VARIANTS.forEach(function(x){totalAvail+=stockOf(p.id,x.label);});
+    $("#app").innerHTML=
+      '<div class="bc"><a href="#shop">สินค้า</a><span class="sep">›</span><span style="color:var(--tx)">'+esc(p.name)+'</span></div>'+
+      '<div class="pd-img" style="--c:'+esc(p.color||'')+'">'+(typeof COVERS!=="undefined"&&COVERS[p.category]?'<img src="'+COVERS[p.category]+'" alt="'+esc(p.name)+'">':'<b>SAMPLE</b><span>'+esc(p.category||'')+' · '+esc(p.name)+'</span>')+'</div>'+
+      '<div class="box"><h3 style="margin-bottom:4px">'+esc(p.name)+'</h3><small class="mu">รายละเอียดสินค้า</small><p style="margin:8px 0 0;font-size:14px;color:var(--mu)">สินค้าดิจิทัล ส่งมอบอัตโนมัติหลังชำระเงิน</p></div>'+
+      '<div class="box">'+
+        '<div class="row" style="margin-bottom:4px"><h3 style="font-size:16px">เลือกตัวเลือก</h3><small class="mu">'+VARIANTS.length+' ตัวเลือก</small></div>'+
+        '<div class="vars">'+VARIANTS.map(function(x){
+          var st=stockOf(p.id,x.label);
+          return '<div class="var '+(selVar===x.id?"on":"")+'" data-act="var" data-v="'+x.id+'">'+ 
+            '<div class="vl">'+x.label+'</div>'+
+            '<div class="vp">'+baht(Number(p.price)*x.priceMul)+'</div>'+
+            '<div class="vs">เหลือ '+st+' ชิ้น</div></div>';
+        }).join("")+'</div>'+
+        '<div class="qty"><span class="mu">จำนวน</span><div class="ctl"><button data-act="qty" data-d="-1">−</button><span>'+qty+'</span><button data-act="qty" data-d="1">+</button></div></div>'+
+        '<div class="row" style="margin-top:10px"><div><small class="mu">ราคารวมทั้งสิ้น</small><div style="font-size:13px;color:var(--mu)">'+qty+' ชิ้น × '+baht(price)+'</div></div><span style="font-size:24px">'+baht(total)+'</span></div>'+
+        '<button class="btn" data-act="buy" data-id="'+p.id+'" '+(can?"":"disabled")+' style="margin-top:12px">'+(can?"ซื้อสินค้า":"สินค้าหมด")+'</button>'+
+      '</div>'+
+      '<div class="box"><h3 style="font-size:15px;margin-bottom:8px">ข้อมูลสินค้า</h3>'+
+        '<div class="info-row"><span class="l">หมวดหมู่</span><b>'+esc(p.category||'')+'</b></div>'+
+        '<div class="info-row"><span class="l">สถานะ</span><span class="badge">'+(totalAvail?"พร้อมขาย":"หมด")+'</span></div>'+
+        '<div class="info-row"><span class="l">คงเหลือ</span><b>'+totalAvail+' ชิ้น</b></div>'+
+        '<div class="info-row"><span class="l">ขายไปแล้ว</span><b>'+totalSold+' ชิ้น</b></div>'+
+        '<div class="info-row"><span class="l">ประเภท</span><b>ส่งอัตโนมัติ</b></div>'+
+      '</div>';
+  };
+  // Prefer qty-aware buy when available
+  if(typeof confirmBuy==="function"){
+    confirmBuy=async function(id){
+      var btn=document.querySelector("[data-act=ok]");
+      if(btn){btn.disabled=true;btn.innerHTML='<span class="spin spin-sm"></span>กำลังซื้อ...';}
+      var v=VARIANTS.find(function(x){return x.id===selVar;})||VARIANTS[0];
+      var q=Math.max(1,qty|0);
+      var res;
+      if(typeof SB.rpc==="function"){
+        if(q>1){
+          res=await SB.rpc("ys_buy_qty",{p_product:id,p_variant:v.label,p_mul:v.priceMul,p_qty:q});
+        }else{
+          res=await SB.rpc("ys_buy",{p_product:id,p_variant:v.label,p_mul:v.priceMul});
+        }
+      }
+      if(res&&res.error){try{$("#m").classList.remove("on");}catch(e){}return toast(res.error.message);}
+      var codes=Array.isArray(res.data)?res.data:[res.data];
+      modal('<div class="cm-hd"><h3 style="color:var(--g)">ซื้อสำเร็จ</h3><button class="ic" data-act="x">x</button></div>'+
+        '<small class="mu">'+esc(v.label)+(q>1?' × '+q:'')+' · รหัสสินค้าของคุณ</small>'+
+        codes.map(function(c){return '<div class="key">'+esc(c)+'</div><button class="btn" data-act="copy" data-v="'+esc(c)+'">คัดลอกรหัส</button>';}).join("")+
+        '<div class="cm-btns"><button class="btn o" data-act="x">ปิด</button></div>');
+      await refreshVariantStock();
+      if(typeof refresh==="function")refresh();
+    };
+  }
+}
 (function(){
 document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-act],a[href='#admin']");if(!t)return;var act=t.getAttribute("data-act");var href=t.getAttribute("href")||"";if(act==="admin"||href==="#admin"){goAdmin(e);return;}if(act==="adm-pick-prod"){e.preventDefault();__adminProduct=+t.dataset.id;__adminVariant=null;adminWithLoad();return;}if(act==="adm-pick-var"){e.preventDefault();__adminVariant=t.dataset.v;adminWithLoad();return;}if(act==="adm-back-prod"){e.preventDefault();__adminProduct=null;__adminVariant=null;adminWithLoad();return;}if(act==="adm-back-var"){e.preventDefault();__adminVariant=null;adminWithLoad();return;}if(act==="fillkeys"){e.preventDefault();openFillKeys(+t.dataset.id,t.dataset.n,t.dataset.v);return;}if(act==="savekeys"){e.preventDefault();saveKeys(+t.dataset.id,t.dataset.v);return;}if(act==="out"){e.preventDefault();(async function(){try{await SB.auth.signOut();}catch(err){}location.hash="home";if(typeof refresh==="function")await refresh();else location.reload();})();return;}},true);
 var tries=0;var timer=setInterval(function(){tries++;if(typeof product==="function"&&typeof VARIANTS!=="undefined"){clearInterval(timer);patchProductStock();refreshVariantStock();}else if(tries>80)clearInterval(timer);},100);
