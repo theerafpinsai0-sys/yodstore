@@ -92,6 +92,13 @@ html body .sh{box-shadow:0 -10px 40px #f22ac444}
 html body input:focus{box-shadow:0 0 14px #f22ac488}
 @media (prefers-reduced-motion:reduce){body::before,body::after,html::after,body .cat,body .p,body .btn,body .btn::after,body .bal,body nav::before{animation:none!important}}
 </style>
+<style id="fx6">
+main#app{position:relative}
+main#app::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;opacity:0;pointer-events:none;background:linear-gradient(90deg,transparent,#f22ac4,#fff,#f22ac4,transparent) no-repeat;background-size:40% 100%;filter:drop-shadow(0 0 8px #f22ac4)}
+main#app.fxgo::before{animation:fxwipe .65s ease-out}
+@keyframes fxwipe{0%{background-position:-70% 0;opacity:1}85%{opacity:1}100%{background-position:170% 0;opacity:0}}
+@media (prefers-reduced-motion:reduce){main#app.fxgo::before{animation:none}}
+</style>
 </head>
 <body>
 <div id="bootmsg" style="padding:24px;text-align:center">กำลังโหลด...</div>
@@ -123,6 +130,13 @@ function deco(){
     while(tmp.firstChild) document.body.appendChild(tmp.firstChild);
     deco();
     new MutationObserver(deco).observe(document.getElementById('dm'),{childList:true});
+    var app=document.getElementById('app'),last;
+    new MutationObserver(function(){
+      if(location.hash===last||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      last=location.hash;
+      app.animate([{opacity:0,transform:'translateY(14px)',filter:'blur(4px)'},{opacity:1,transform:'none',filter:'blur(0)'}],{duration:420,easing:'cubic-bezier(.22,1,.36,1)'});
+      app.classList.remove('fxgo');void app.offsetWidth;app.classList.add('fxgo');
+    }).observe(app,{childList:true});
     await new Promise(function(res,rej){
       var s=document.createElement('script');
       s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
