@@ -19,3 +19,8 @@ if(typeof drawer==="function"){var od=drawer;drawer=function(){od();try{if(prof&
 var tries=0;var timer=setInterval(function(){tries++;if(typeof product==="function"&&typeof VARIANTS!=="undefined"){clearInterval(timer);patchProductStock();refreshVariantStock();}else if(tries>80)clearInterval(timer);},100);
 window.addEventListener("hashchange",function(){if((location.hash||"").slice(1)==="admin")goAdmin();},true);
 })();
+;(function(){
+  var s=document.createElement('script');
+  s.src='topup-page.js?v=1';
+  document.body.appendChild(s);
+})();
